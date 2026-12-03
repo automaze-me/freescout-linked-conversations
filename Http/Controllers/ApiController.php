@@ -68,4 +68,23 @@ class ApiController extends Controller
 
         return response()->json(Api::format($other, $link), $link->wasRecentlyCreated ? 201 : 200);
     }
+
+    /**
+     * 204 also when the two were not linked, so repeated calls are harmless.
+     */
+    public function destroy(Request $request, $conversationId, $otherId)
+    {
+        $conversation = Conversation::find((int) $conversationId);
+        $other = Conversation::find((int) $otherId);
+        $denial = Api::pathDenial($request, $conversation) ?: Api::pathDenial($request, $other);
+        if ($denial) {
+            return $denial;
+        }
+
+        if (ConversationLink::unlink($conversation->id, $other->id)) {
+            Timeline::recordPair(Timeline::EVENT_UNLINKED, $conversation, $other, Api::userId($request), Timeline::VIA_API);
+        }
+
+        return response('', 204);
+    }
 }

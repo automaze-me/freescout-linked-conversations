@@ -22,5 +22,6 @@ if (\Module::isActive('apiwebhooks')) {
     ], function () {
         Route::get('/conversations/{conversationId}/linked_conversations', 'ApiController@index');
         Route::post('/conversations/{conversationId}/linked_conversations', 'ApiController@store');
+        Route::delete('/conversations/{conversationId}/linked_conversations/{otherId}', 'ApiController@destroy');
     });
 }
