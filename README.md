@@ -30,11 +30,88 @@ In conversation lists, a chain icon marks conversations that have links. Hover o
 - **Forwarding links automatically**: every forward (manual or by a workflow) links the original and the forwarded conversation. Forwards made before the module was installed are linked once on activation.
 - **Chain icon** in conversation lists for conversations that have links; the tooltip lists the linked numbers.
 - **Timeline entries** in both conversations when conversations are linked, unlinked or created as linked.
+- **API** (with the API & Webhooks module): link, unlink and list linked conversations, or link a conversation while creating it.
 - Links are symmetric and not transitive. Merging conversations keeps their links; deleting a conversation permanently removes them.
 
 ## Permissions
 
 Agents can link, unlink and create linked conversations only when they can view both conversations. Linked conversations an agent cannot open are counted in the sidebar but never shown.
+
+## API
+
+With FreeScout's [API & Webhooks](https://freescout.net/module/api-webhooks/) module active, linked conversations can be managed through the API. The endpoints use the same API keys as the rest of the API (header `X-FreeScout-API-Key`) and conversation ids, not conversation numbers. Without API & Webhooks the module works as before.
+
+**List linked conversations**
+
+```bash
+curl https://helpdesk.example.com/api/conversations/123/linked_conversations \
+  -H "X-FreeScout-API-Key: $KEY"
+```
+
+```json
+{
+  "_embedded": {
+    "linked_conversations": [
+      {
+        "id": 456,
+        "number": 456,
+        "subject": "Return tracking",
+        "mailboxId": 2,
+        "status": "active",
+        "state": "published",
+        "source": "api",
+        "createdAt": "2026-12-03T10:15:00Z",
+        "createdByUserId": 1
+      }
+    ]
+  }
+}
+```
+
+`source` tells how the link came about: `manual` (linked in FreeScout), `created` (new linked conversation), `forward`, `import` (forward made before installation) or `api`. Drafts are left out.
+
+**Link two conversations**
+
+```bash
+curl -X POST https://helpdesk.example.com/api/conversations/123/linked_conversations \
+  -H "X-FreeScout-API-Key: $KEY" -H "Content-Type: application/json" \
+  -d '{"conversationId": 456}'
+```
+
+Answers `201` with the linked conversation in the format above, or `200` if the two were already linked.
+
+**Unlink**
+
+```bash
+curl -X DELETE https://helpdesk.example.com/api/conversations/123/linked_conversations/456 \
+  -H "X-FreeScout-API-Key: $KEY"
+```
+
+Answers `204`, also when the two were not linked.
+
+**Link while creating a conversation**
+
+Add `linkedConversations` with the ids to API & Webhooks' `POST /api/conversations`:
+
+```json
+{
+  "type": "email",
+  "mailboxId": 2,
+  "subject": "Wrong item shipped",
+  "customer": {"email": "fulfiller@example.com"},
+  "threads": [{"type": "message", "text": "Hello", "user": 1}],
+  "linkedConversations": [123]
+}
+```
+
+All ids are checked first: if one cannot be linked, the request fails with `400` and no conversation is created. The timelines show "created this conversation from" and "created linked conversation", as for a new linked conversation made in FreeScout.
+
+**Errors and permissions**
+
+- `404` when the conversation in the URL does not exist, `403` when a personal API key may not open it.
+- `400` for an id in the request body that does not exist or cannot be opened ("Conversation 456 not found"), for a draft, for linking a conversation with itself and for an invalid body. Errors come in API & Webhooks' format, with the message in `_embedded.errors[0].message`.
+- The global API key reaches every conversation. A personal API key reaches the conversations its owner can view, within the key's mailbox restriction; read-only keys can only list.
+- Timeline entries name the owner of a personal key. With the global key they read "Linked with #456 via the API" and similar.
 
 ## Installation
 
