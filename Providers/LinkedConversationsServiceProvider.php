@@ -107,6 +107,14 @@ class LinkedConversationsServiceProvider extends ServiceProvider
         \Eventy::addAction('conversations_table.before_subject', function ($conversation) {
             \Modules\LinkedConversations\Services\ListIcons::render($conversation, auth()->user());
         }, 20, 1);
+
+        // API (API & Webhooks module): "linkedConversations" on POST
+        // /api/conversations. The other endpoints are in Http/routes.php.
+        if (\Module::isActive('apiwebhooks')) {
+            \Event::listen(\Illuminate\Routing\Events\RouteMatched::class, function ($event) {
+                \Modules\LinkedConversations\Http\Middleware\LinkOnApiCreate::attach($event->route);
+            });
+        }
     }
 
     public function provides()
