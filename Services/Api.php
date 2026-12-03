@@ -53,6 +53,37 @@ class Api
         return $key ? (int) $key->user_id : null;
     }
 
+    /**
+     * Why $other can not be linked to $conversation, or null.
+     */
+    public static function linkTargetError(Request $request, Conversation $conversation, $other_id, Conversation $other = null)
+    {
+        if (!$other || !self::canAccess($request, $other)) {
+            return 'Conversation '.(int) $other_id.' not found';
+        }
+        if ($other->id == $conversation->id) {
+            return 'A conversation can not be linked with itself';
+        }
+        if ($other->isDraft() || $conversation->isDraft()) {
+            return 'Drafts can not be linked';
+        }
+
+        return null;
+    }
+
+    /**
+     * A positive conversation id from a request value (numeric strings
+     * included), or null.
+     */
+    public static function conversationId($value)
+    {
+        if (is_int($value) || (is_string($value) && ctype_digit($value))) {
+            return (int) $value > 0 ? (int) $value : null;
+        }
+
+        return null;
+    }
+
     public static function notFound()
     {
         return self::error('Not Found', [], 404);

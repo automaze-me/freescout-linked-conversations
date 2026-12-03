@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Modules\LinkedConversations\Entities\ConversationLink;
 use Modules\LinkedConversations\Services\Api;
+use Modules\LinkedConversations\Services\Timeline;
 
 /**
  * /api/conversations/{id}/linked_conversations, behind the API & Webhooks
@@ -39,5 +40,32 @@ class ApiController extends Controller
         }
 
         return response()->json(['_embedded' => ['linked_conversations' => $entries]]);
+    }
+
+    public function store(Request $request, $conversationId)
+    {
+        $conversation = Conversation::find((int) $conversationId);
+        $denial = Api::pathDenial($request, $conversation);
+        if ($denial) {
+            return $denial;
+        }
+
+        $other_id = Api::conversationId($request->input('conversationId'));
+        if (!$other_id) {
+            return Api::badRequest('conversationId must be a conversation id', 'conversationId');
+        }
+        $other = Conversation::find($other_id);
+        $error = Api::linkTargetError($request, $conversation, $other_id, $other);
+        if ($error) {
+            return Api::badRequest($error, 'conversationId');
+        }
+
+        $user_id = Api::userId($request);
+        $link = ConversationLink::link($conversation->id, $other->id, ConversationLink::SOURCE_API, $user_id);
+        if ($link->wasRecentlyCreated) {
+            Timeline::recordPair(Timeline::EVENT_LINKED, $conversation, $other, $user_id, Timeline::VIA_API);
+        }
+
+        return response()->json(Api::format($other, $link), $link->wasRecentlyCreated ? 201 : 200);
     }
 }

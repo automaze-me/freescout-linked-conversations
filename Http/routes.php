@@ -21,5 +21,6 @@ if (\Module::isActive('apiwebhooks')) {
         'namespace'  => 'Modules\LinkedConversations\Http\Controllers',
     ], function () {
         Route::get('/conversations/{conversationId}/linked_conversations', 'ApiController@index');
+        Route::post('/conversations/{conversationId}/linked_conversations', 'ApiController@store');
     });
 }

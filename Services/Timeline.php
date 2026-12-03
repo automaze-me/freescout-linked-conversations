@@ -22,29 +22,35 @@ class Timeline
     const EVENT_CREATED_LINKED = 'created_linked';
     const EVENT_CREATED_FROM = 'created_from';
 
-    public static function record($event, Conversation $conversation, Conversation $other, $user_id)
+    // Marks entries made through the API; with the global key they have no user.
+    const VIA_API = 'api';
+
+    public static function record($event, Conversation $conversation, Conversation $other, $user_id, $via = null)
     {
+        $meta = [
+            'event'           => $event,
+            'conversation_id' => (int) $other->id,
+            // Kept so the text survives deletion of the other conversation.
+            'number'          => (int) $other->number,
+        ];
+        if ($via) {
+            $meta['via'] = $via;
+        }
+
         return Thread::create($conversation, Thread::TYPE_LINEITEM, '', [
             'user_id'            => $conversation->user_id,
             'created_by_user_id' => $user_id,
             'action_type'        => self::ACTION_TYPE,
             'source_via'         => Thread::PERSON_USER,
             'source_type'        => Thread::SOURCE_TYPE_WEB,
-            'meta'               => [
-                self::META_KEY => [
-                    'event'           => $event,
-                    'conversation_id' => (int) $other->id,
-                    // Kept so the text survives deletion of the other conversation.
-                    'number'          => (int) $other->number,
-                ],
-            ],
+            'meta'               => [self::META_KEY => $meta],
         ]);
     }
 
-    public static function recordPair($event, Conversation $a, Conversation $b, $user_id)
+    public static function recordPair($event, Conversation $a, Conversation $b, $user_id, $via = null)
     {
-        self::record($event, $a, $b, $user_id);
-        self::record($event, $b, $a, $user_id);
+        self::record($event, $a, $b, $user_id, $via);
+        self::record($event, $b, $a, $user_id, $via);
     }
 
     /**
@@ -52,7 +58,7 @@ class Timeline
      * the delayed conversation.created_by_user action: an undone conversation
      * is a draft by then and gets nothing; a re-sent one gets them once.
      */
-    public static function announceCreated(Conversation $new)
+    public static function announceCreated(Conversation $new, $via = null)
     {
         $new = Conversation::find($new->id);
         if (!$new || !$new->isPublished()) {
@@ -68,8 +74,8 @@ class Timeline
             if (!$original || self::hasEntry($new, self::EVENT_CREATED_FROM, $original->id)) {
                 continue;
             }
-            self::record(self::EVENT_CREATED_FROM, $new, $original, $link->created_by_user_id);
-            self::record(self::EVENT_CREATED_LINKED, $original, $new, $link->created_by_user_id);
+            self::record(self::EVENT_CREATED_FROM, $new, $original, $link->created_by_user_id, $via);
+            self::record(self::EVENT_CREATED_LINKED, $original, $new, $link->created_by_user_id, $via);
         }
     }
 
@@ -102,6 +108,21 @@ class Timeline
         }
 
         $number = self::numberHtml($meta);
+
+        // Made through the API with the global key: there is no person to name.
+        if (($meta['via'] ?? null) === self::VIA_API && empty($thread->created_by_user_id)) {
+            switch ($meta['event']) {
+                case self::EVENT_LINKED:
+                    return __('Linked with :number via the API', ['number' => $number]);
+                case self::EVENT_UNLINKED:
+                    return __('Unlinked from :number via the API', ['number' => $number]);
+                case self::EVENT_CREATED_LINKED:
+                    return __('Linked conversation :number created via the API', ['number' => $number]);
+                case self::EVENT_CREATED_FROM:
+                    return __('Created via the API from :number', ['number' => $number]);
+            }
+        }
+
         switch ($meta['event']) {
             case self::EVENT_LINKED:
                 return __(':person linked this conversation with :number', ['number' => $number]);

@@ -19,8 +19,12 @@
     "Unlink conversation #:number?": "Verknüpfung mit Gespräch #:number lösen?",
     "+1 linked conversation you cannot open": "+1 verknüpftes Gespräch ohne Zugriff",
     "+:count linked conversations you cannot open": "+:count verknüpfte Gespräche ohne Zugriff",
-    "Will be linked to #:number \":subject\" after creating": "Wird nach dem Anlegen mit #:number „:subject“ verknüpft",
+    "Will be linked to #:number \":subject\" after creating": "Wird nach dem Anlegen mit #:number \":subject\" verknüpft",
     "Do not link": "Nicht verknüpfen",
     "Linked: :numbers": "Verknüpft: :numbers",
-    "+:count in other mailboxes": "+:count in anderen Postfächern"
+    "+:count in other mailboxes": "+:count in anderen Postfächern",
+    "Linked with :number via the API": "Über die API mit :number verknüpft",
+    "Unlinked from :number via the API": "Verknüpfung mit :number über die API gelöst",
+    "Linked conversation :number created via the API": "Verknüpftes Gespräch :number über die API angelegt",
+    "Created via the API from :number": "Über die API aus :number angelegt"
 }
