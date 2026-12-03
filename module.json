@@ -2,7 +2,7 @@
     "name": "Linked Conversations",
     "alias": "linkedconversations",
     "description": "Link conversations to each other, start a new linked conversation and see linked conversations with status and assignee in the sidebar. Forwarded conversations are linked automatically.",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "img": "/modules/linkedconversations/img/icon.svg",
     "detailsUrl": "https://github.com/automaze-me/freescout-linked-conversations",
     "latestVersionUrl": "https://raw.githubusercontent.com/automaze-me/freescout-linked-conversations/refs/heads/main/module.json",
