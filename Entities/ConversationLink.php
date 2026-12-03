@@ -16,6 +16,7 @@ class ConversationLink extends Model
     const SOURCE_CREATED = 'created';
     const SOURCE_FORWARD = 'forward';
     const SOURCE_IMPORT = 'import';
+    const SOURCE_API = 'api';
 
     protected $table = 'conversation_links';
 
