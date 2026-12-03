@@ -65,6 +65,13 @@ class NewLinked
      */
     public static function linkOnCreate(Conversation $conversation, $thread)
     {
+        // Conversations created through the API link via "linkedConversations"
+        // (LinkOnApiCreate), which honours the API key's mailbox restriction;
+        // the form field checks only view rights.
+        if ((int) $conversation->source_type === Conversation::SOURCE_TYPE_API) {
+            return null;
+        }
+
         $request = request();
         $id = $request->has(Actions::LINK_TO_PARAM)
             ? (int) $request->input(Actions::LINK_TO_PARAM)

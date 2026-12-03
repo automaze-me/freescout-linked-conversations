@@ -136,6 +136,27 @@ class ApiCreateTest extends ApiTestCase
         $this->assertSame(0, Conversation::where('subject', 'Foreign link create')->count());
     }
 
+    /**
+     * The UI's hidden form field must not work through the API: it bypasses
+     * the key's mailbox restriction (linkOnCreate checks only view rights).
+     */
+    public function test_ui_form_field_is_ignored_on_api_create()
+    {
+        $m1 = $this->mailbox();
+        $m2 = $this->mailbox();
+        $user = $this->apiUser([$m1, $m2]);
+        $x = $this->conversation($m2);
+
+        $response = $this->create($m1, null, 'Form field create', [
+            'threads' => [['type' => 'message', 'text' => 'Hello fulfiller', 'user' => $user->id]],
+            \Modules\LinkedConversations\Services\Actions::LINK_TO_PARAM => $x->id,
+        ], $this->personalHeaders($user, \Modules\ApiWebhooks\Entities\ApiKey::ABILITY_WRITE, [$m1->id]));
+
+        $response->assertStatus(201);
+        $this->assertNull(ConversationLink::pair($this->newId($response), $x->id));
+        $this->assertSame(0, $this->timelineEntries($x, Timeline::EVENT_CREATED_LINKED));
+    }
+
     public function test_without_the_field_nothing_changes()
     {
         $mailbox = $this->mailbox();
