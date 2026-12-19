@@ -25,7 +25,7 @@ abstract class ApiTestCase extends TestCase
         return ['X-FreeScout-API-Key' => \ApiWebhooks::getApiKey()];
     }
 
-    protected function personalHeaders(User $user, $ability = ApiKey::ABILITY_WRITE, array $mailboxes = null)
+    protected function personalHeaders(User $user, $ability = ApiKey::ABILITY_WRITE, ?array $mailboxes = null)
     {
         $key = ApiKey::generateFor($user->id, 'test', $ability, $mailboxes);
 

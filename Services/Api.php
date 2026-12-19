@@ -31,7 +31,7 @@ class Api
      * Error response for a conversation named in the URL, or null when the
      * request may use it.
      */
-    public static function pathDenial(Request $request, Conversation $conversation = null)
+    public static function pathDenial(Request $request, ?Conversation $conversation = null)
     {
         if (!$conversation) {
             return self::notFound();
@@ -56,7 +56,7 @@ class Api
     /**
      * Why $other can not be linked to $conversation, or null.
      */
-    public static function linkTargetError(Request $request, Conversation $conversation, $other_id, Conversation $other = null)
+    public static function linkTargetError(Request $request, Conversation $conversation, $other_id, ?Conversation $other = null)
     {
         if (!$other || !self::canAccess($request, $other)) {
             return 'Conversation '.(int) $other_id.' not found';

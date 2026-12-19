@@ -192,7 +192,7 @@ class ApiCreateTest extends ApiTestCase
      * POST /api/conversations with one customer thread; $linked null leaves
      * the field out.
      */
-    private function create($mailbox, $linked, $subject = 'Created through the API', array $extra = [], array $headers = null)
+    private function create($mailbox, $linked, $subject = 'Created through the API', array $extra = [], ?array $headers = null)
     {
         $email = 'lc.api.'.uniqid().'@example.com';
         $data = array_merge([
